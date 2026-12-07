@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Family Tree</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#faf6ef;--panel:#fffdf9;--ink:#2d2620;--mute:#7a6d60;--line:#e5dccf;--acc:#a8532d;--acc2:#6b8f71;--m:#4a7fb5;--f:#c0607e;--u:#998;--ok:#3f7d4e;--lk:#b7791f;--ps:#8a7f74;--sh:0 1px 3px rgba(60,40,20,.12),0 4px 14px rgba(60,40,20,.06)}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Charter,"Iowan Old Style","Palatino Linotype",serif;-webkit-text-size-adjust:100%}
+a{color:var(--acc)}button,input,select{font:inherit}
+.sans{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+#login{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:32px 28px;max-width:380px;width:100%;text-align:center}
+.lbox h1{font-size:1.6rem;margin:.2em 0 .1em}.lbox p{color:var(--mute);margin:.2em 0 1.2em}
+.lbox input[type=password]{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:1rem}
+.lbox button{margin-top:12px;width:100%;padding:12px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+.lbox label{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:10px;color:var(--mute);font-size:.9rem}
+.err{color:#b3261e;min-height:1.4em;margin-top:8px;font-size:.92rem}
+#app{display:none;min-height:100%}
+header.top{position:sticky;top:0;z-index:20;background:rgba(250,246,239,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px 14px;flex-wrap:wrap}
+header.top .brand{font-weight:700;font-size:1.05rem;margin-right:auto;text-decoration:none;color:var(--ink)}
+nav.main a{text-decoration:none;color:var(--ink);padding:6px 10px;border-radius:8px;font-size:.95rem}
+nav.main a.on{background:#efe5d6;color:var(--acc)}
+.lock{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.85rem}
+main{max-width:1060px;margin:0 auto;padding:18px 16px 60px}
+main.full{max-width:none;padding:0}
+h1{font-size:1.9rem;line-height:1.2;margin:.3em 0}h2{font-size:1.3rem;margin:1.6em 0 .5em;border-bottom:1px solid var(--line);padding-bottom:4px}
+.tag{display:inline-block;font:600 .74rem/1.2 -apple-system,"Segoe UI",sans-serif;padding:3px 8px;border-radius:999px;background:#eee6da;color:var(--ps);white-space:nowrap;vertical-align:middle}
+.tag-confirmed{background:#e3f0e5;color:var(--ok)}.tag-likely{background:#fbefd9;color:var(--lk)}.tag-possible{background:#eeeae6;color:var(--ps)}
+.tag-disputed,.tag-conflict-both-kept{background:#f8e1dc;color:#a33b25}.tag-family-account{background:#e8e4f3;color:#5b4b8a}
+/* tree */
+#treewrap{position:relative;height:calc(100vh - 54px);height:calc(100dvh - 54px);overflow:hidden;background:radial-gradient(circle at 50% 30%,#fffaf2,#f4ecdf);touch-action:none;cursor:grab}
+#treewrap.drag{cursor:grabbing}
+#treecanvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.tc{position:absolute;width:170px;height:78px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--u);border-radius:10px;box-shadow:var(--sh);display:flex;gap:8px;align-items:center;padding:6px 8px;cursor:pointer;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.tc.M{border-left-color:var(--m)}.tc.F{border-left-color:var(--f)}
+.tc:hover{box-shadow:0 0 0 2px var(--acc),var(--sh)}.tc.focus{box-shadow:0 0 0 3px var(--acc),var(--sh)}
+.tc .ph{flex:0 0 44px;height:56px;border-radius:6px;background:#eee4d6 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#a99784;font-weight:700;font-size:.9rem}
+.tc .nm{font-size:.8rem;font-weight:650;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tc .yr{font-size:.72rem;color:var(--mute);margin-top:2px}
+.tc .cf{position:absolute;right:6px;bottom:4px;font-size:.66rem;font-weight:700}
+.tc .cf.Confirmed{color:var(--ok)}.tc .cf.Likely{color:var(--lk)}.tc .cf.Possible{color:var(--ps)}
+.tc .rf{position:absolute;right:3px;top:3px;border:0;background:transparent;color:#b6a690;font-size:.8rem;cursor:pointer;padding:2px 4px;border-radius:5px}
+.tc .rf:hover{background:#f0e6d8;color:var(--acc)}
+.more{position:absolute;font:600 .7rem sans-serif;color:var(--acc);background:#fff;border:1px solid var(--line);border-radius:999px;padding:1px 7px;cursor:pointer;transform:translateX(-50%)}
+#treebar{position:absolute;z-index:5;left:10px;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none}
+#treebar>*{pointer-events:auto}
+#treebar input,#treebar select,#treebar button{border:1px solid var(--line);background:rgba(255,253,249,.96);border-radius:9px;padding:6px 10px;font:14px -apple-system,"Segoe UI",sans-serif;box-shadow:var(--sh)}
+#treebar button{cursor:pointer;min-width:36px}
+#treebar .grp{display:flex;gap:4px}
+.sugg{position:absolute;top:100%;left:0;background:#fff;border:1px solid var(--line);border-radius:9px;box-shadow:var(--sh);max-height:300px;overflow:auto;width:280px;z-index:30;font:14px sans-serif}
+.sugg div{padding:7px 10px;cursor:pointer}.sugg div:hover{background:#f6efe4}
+.legend{position:absolute;left:10px;bottom:10px;z-index:5;font:12px sans-serif;color:var(--mute);background:rgba(255,253,249,.9);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+/* person */
+.phead{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+.phead .big{width:150px;height:190px;border-radius:12px;background:#eee4d6 center/cover no-repeat;box-shadow:var(--sh);flex:0 0 auto;cursor:zoom-in}
+.phead .meta{flex:1;min-width:240px}
+.rel{color:var(--mute);margin:.1em 0 .5em}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:.6em 0}
+.kv dt{color:var(--mute);font-family:sans-serif;font-size:.85rem;padding-top:2px}.kv dd{margin:0}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.btn{display:inline-block;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 12px;text-decoration:none;color:var(--ink);font:14px sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--acc);color:var(--acc)}
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.fcard{display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-decoration:none;color:var(--ink)}
+.fcard:hover{border-color:var(--acc)}
+.fcard .ph{width:38px;height:46px;border-radius:6px;background:#eee4d6 center/cover no-repeat;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#a99784;font:700 .8rem sans-serif}
+.fcard small{display:block;color:var(--mute);font-family:sans-serif;font-size:.78rem}
+.notes p{margin:.4em 0}
+.srcl{padding-left:1.1em}.srcl li{margin:.45em 0}.srcl .c{color:var(--mute);font-size:.88rem;font-family:sans-serif}
+details.fields{font:13px sans-serif;color:var(--mute)}details.fields table{border-collapse:collapse}details.fields td{padding:1px 8px 1px 0;vertical-align:top}
+/* gallery */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.gi{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:zoom-in;display:flex;flex-direction:column}
+.gi .im{aspect-ratio:1/1;background:#efe6d9 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#a99784;font:600 .8rem sans-serif}
+.gi .cap{font:12px/1.3 sans-serif;padding:6px 8px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#lb{position:fixed;inset:0;background:rgba(20,15,10,.92);z-index:100;display:none;flex-direction:column;color:#f4ede4}
+#lb.on{display:flex}
+#lb .stage{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;position:relative;min-height:0}
+#lb img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .2s;cursor:zoom-in}
+#lb img.z{max-width:none;max-height:none;cursor:zoom-out}
+#lb pre{white-space:pre-wrap;background:#fffdf9;color:var(--ink);padding:20px;border-radius:10px;max-width:760px;max-height:100%;overflow:auto;font:15px/1.5 Charter,serif;margin:20px}
+#lb .bar{padding:10px 16px 14px;font:14px/1.4 sans-serif;max-height:32vh;overflow:auto}
+#lb .bar a{color:#ffd2b5}
+#lb .x,#lb .nav{position:absolute;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:26px;width:46px;height:46px;border-radius:50%;cursor:pointer;z-index:2}
+#lb .x{top:10px;right:10px}#lb .prev{left:10px;top:50%}#lb .next{right:10px;top:50%}
+.spin{width:28px;height:28px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* tables / index */
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font:600 .8rem sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.03em}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+.filters input,.filters select{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 10px;font:15px sans-serif}
+.filters input{flex:1;min-width:200px}
+.count{color:var(--mute);font:13px sans-serif}
+/* story */
+.story{max-width:760px;margin:0 auto;font-size:1.06rem}
+.story-head h1{font-size:2.2rem}.lede{font-size:1.15rem;color:var(--mute)}
+.toc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin:18px 0}.toc ol{margin:.4em 0;padding-left:1.3em}
+.callout{background:#f6eee2;border-left:4px solid var(--acc);padding:12px 16px;border-radius:8px;margin:1em 0}
+.story-fig{margin:1.2em 0}.story-fig img{width:100%;border-radius:10px;box-shadow:var(--sh);background:#efe6d9;min-height:120px;cursor:zoom-in}
+.story-fig figcaption{font:13px/1.4 sans-serif;color:var(--mute);margin-top:6px}
+.grid{display:grid;gap:14px}.grid.g2{grid-template-columns:1fr 1fr}.grid.g3{grid-template-columns:1fr 1fr 1fr}
+.footnote{font:13px sans-serif;color:var(--mute);border-top:1px solid var(--line);padding-top:10px;margin-top:30px}
+blockquote{border-left:3px solid var(--line);margin:1em 0;padding:.2em 1em;color:#4b4036}
+.home-intro{color:var(--mute)}
+@media (max-width:640px){header.top{padding:6px 8px;gap:4px}header.top .brand{order:1}.lock{order:2}nav.main{order:3;width:100%;display:flex;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}nav.main a{padding:5px 8px;font-size:.88rem}.hidem{display:none!important}#treebar input{width:150px!important}.grid.g2,.grid.g3{grid-template-columns:1fr}h1{font-size:1.5rem}.phead .big{width:110px;height:140px}#treewrap{height:calc(100vh - 84px);height:calc(100dvh - 84px)}}
+</style>
+</head>
+<body>
+<div id="login"><form class="lbox sans" id="lform" autocomplete="on">
+  <div style="font-size:2.4rem">🌳</div>
+  <h1 style="font-family:Charter,serif">Our Family Tree</h1>
+  <p>Family only. Enter the password to open.</p>
+  <input type="text" name="username" value="family" autocomplete="username" style="display:none">
+  <input type="password" id="pw" autocomplete="current-password" placeholder="Password" required autofocus>
+  <label><input type="checkbox" id="remember"> Keep me signed in on this device</label>
+  <button type="submit" id="go">Open</button>
+  <div class="err" id="err"></div>
+</form></div>
+<div id="app">
+  <header class="top sans"><a class="brand" href="#/tree">🌳 Family Tree</a>
+    <nav class="main"><a href="#/tree" data-r="tree">Tree</a><a href="#/people" data-r="people">People</a><a href="#/story" data-r="story">Story</a><a href="#/media" data-r="media">Photos &amp; documents</a><a href="#/sources" data-r="sources">Sources</a></nav>
+    <button class="lock" id="lockbtn" title="Lock">🔒 Lock</button></header>
+  <main id="view"></main>
+</div>
+<div id="lb"><button class="x" aria-label="Close">×</button><button class="nav prev" aria-label="Previous">‹</button><button class="nav next" aria-label="Next">›</button><div class="stage"></div><div class="bar"></div></div>
+<script>
+"use strict";
+const CFG = {"salt": "nxMpNg0smAa5t7Eg3WfpKQ==", "iter": 600000, "data": "d/67b3c5e433e6808637b9d90e915b32eb.txt", "idx": {"0030dad294556be3ff5a30b364d92809": [0, 0, 18600], "015ec195bab0116269ac5611122808e0": [0, 18600, 24848], "0201bde5d8ab56c0ef1c734c4198d6d6": [0, 43448, 25376], "02511d3fc7bbfd2e1aaefdd2f8a00a07": [0, 68824, 1438312], "02cdab413069b0008d860cabdc592d96": [0, 1507136, 484248], "04080db6fe86b33718656c261b9fc90e": [0, 1991384, 18744], "041aab22fcb28a37d82514a4cc19aa7e": [0, 2010128, 25128], "04a9f5a2ad2815e4e0791f5c1f060d1e": [0, 2035256, 22004], "06cae182229479e5cc585a956f09b941": [0, 2057260, 25892], "07ad35a4791ce74ef00668dbefe31701": [0, 2083152, 18960], "08356c613e516b3029010ebc033e6e47": [0, 2102112, 705204], "08c2297c21a360294f6ad1e576a3065f": [1, 0, 1106856], "0d6f9b9ff1cf19b95ece2cce54853701": [1, 1106856, 17292], "0d72c980bcc44f778409523bba03f180": [1, 1124148, 15964], "0d84a204b06c96f21205f9053d0f320f": [1, 1140112, 927724], "0da2eae6de85615fde41349cec8b95de": [1, 2067836, 644052], "0dad65c828dc42158c596485eab83de6": [1, 2711888, 11724], "0dea76d8ced159cc603124c9e7a8ee93": [1, 2723612, 41036], "0e4550e66aef0e99184055237756242f": [1, 2764648, 13212], "0e9a8bf96a93ed3138dd3d3cf437bcab": [1, 2777860, 414024], "0eb2c692a2485ab2b2e58fe9c6e00c78": [2, 0, 1050644], "0f9608c8fe8da7f2d5d3449bb71b1ad6": [2, 1050644, 1023472], "100b37eb646e927a97aa2a57c5fcbaf9": [2, 2074116, 18880], "105f7debb2585c50bf9ea8958b1a45f4": [2, 2092996, 1204664], "111606a371a2663390f879e3214d0266": [3, 0, 1200724], "112a4ee4830a081126aa7f05e4442c70": [3, 1200724, 17820], "12eec1ac5a79c9dfe92af452cd002d2a": [3, 1218544, 388556], "136dcfd0be0f81f67afa6eb5ccfcb8b2": [3, 1607100, 25372], "13ac8fdb9dfa826727e385c527cca4d0": [3, 1632472, 34168], "13bd8fff58ea77c7dd95f3a894736ace": [3, 1666640, 562828], "13fff38fcb28dafeff4ac12cff693b60": [3, 2229468, 695692], "15098e80d899879957e82b59cc913962": [3, 2925160, 17944], "1575af96b48df49d29ef5236ab59c47f": [3, 2943104, 35532], "199162f0b605298be48a031fa0f2f87b": [3, 2978636, 632504], "19987264f8ddb9905b57083ce3d81634": [4, 0, 455640], "19e76573217925bc531bac03d2f0687b": [4, 455640, 509468], "1a6c1d97ec599cd8827be0412431977f": [4, 965108, 24732], "1c0ac3804c4e1519f18b097a4a14621e": [4, 989840, 14936], "1c49ec18360edf0777760e9c6fd28e59": [4, 1004776, 45696], "1d9e394dd90216a1bd7c51341f187c5f": [4, 1050472, 570292], "1dfb4ccd8cb17f0e60d1731475c4efdd": [4, 1620764, 435604], "1ed3b67394958fcecc95f00be62b4f7b": [4, 2056368, 22132], "1f494f3ab1cde5560db8324d43b6dde7": [4, 2078500, 567956], "225cf35c6920f94cb94f4e4dc5614409": [4, 2646456, 189660], "228f80579d01be3b1976a1f1b1363eb7": [4, 2836116, 45368], "22a1066892ea7e939524546720b23db3": [4, 2881484, 34568], "22db87e5894e4df2ea1ff70056e0134e": [4, 2916052, 435192], "2433070e3ffe8b40c5247d24c15fb1e5": [5, 0, 1496376], "243ddc6ec0193eb6206ee44e71b8bc20": [5, 1496376, 233996], "24982ce0fb7b90ab605581e0637ffc87": [5, 1730372, 26472], "25ddc687f49fa558efd7d44ebfeba043": [5, 1756844, 12904], "26202a6a5e85d9f1e357112d88a60b7d": [5, 1769748, 723532], "266e914dc576bcb83316fda067d7cd4a": [5, 2493280, 797156], "26db6ab3d94b13f9d110ba47ea231769": [5, 3290436, 37636], "28b033ed3c690a645d70f0f2d7fae7ea": [6, 0, 726784], "2938f9e3e954d1f26b490920d47bb071": [6, 726784, 19972], "29937495bb9e0853d7ac237f9a050795": [6, 746756, 30692], "2a026e3fb39e149cdde6a5d20b7d53a0": [6, 777448, 40988], "2a56abd909f35bea68ad9698a7011c97": [6, 818436, 186604], "2a72ad90f8977832b8e8581369fca07f": [6, 1005040, 526492], "2aad7c6e227f3ba1967cda2b99684f4c": [6, 1531532, 19992], "2afb6d859e352f9304ed42ee99c405a3": [6, 1551524, 17128], "2bb31a34886d476de92129fdc7fd2a64": [6, 1568652, 494592], "2c1ccb7ec109c8593cd9f038eaab13df": [6, 2063244, 18792], "2e938c92c41838b941b01d812d623c98": [6, 2082036, 609056], "2f2c2d74ad725c0f990c45cdba84eb17": [6, 2691092, 108580], "304e0e2bdf474aea137bf186c8c7bfb6": [6, 2799672, 533528], "3086c00892024ae852a43aea3457e34f": [6, 3333200, 26444], "333688f287cbb2936efaeb7b5722c350": [6, 3359644, 359128], "3340207dd6566cd8f24402a1e6f6c8a2": [6, 3718772, 24280], "34116d753ec56e3c7aedc44471a56484": [6, 3743052, 40280], "343d024fa0009d0443ebd1b538c197d3": [7, 0, 562000], "34a01c8108db1688ec780f371ccbaf08": [7, 562000, 826708], "34b8ff9f7671b949b06d32ada938d406": [7, 1388708, 757512], "34f3930778e815ae8be6062995855970": [7, 2146220, 212888], "3535fd528c9c3d871953158c4a7ee7f7": [7, 2359108, 647084], "3669f7a21bbee325dcd251bef98ad80d": [7, 3006192, 319656], "390f3fa402dd50f520193343f6bd5539": [7, 3325848, 22296], "3b5262e9d6d831dd07d37fae41471316": [8, 0, 1316656], "3c6b2f2d5e232a7cac2c32fbf592c390": [8, 1316656, 28280], "3d8247354ce92eb17a15001da2bc1e52": [8, 1344936, 1564676], "3dd2576d7ab6504c0b39b35c1f2d0290": [9, 0, 911840], "3e09ac111be47278cbcda0cb361c6252": [9, 911840, 31456], "3eab8b3d41f58ac8a47b390a6b25bd8d": [9, 943296, 35936], "3f6e5551a5d75b09d529d231fd264abf": [9, 979232, 731264], "41c98b7d299b0cc2d2c3087b9d5ae453": [9, 1710496, 36128], "41d5b4bf6f2a8fa79e52708060d5c133": [9, 1746624, 7536], "4221abf612ac408e38513f129d7510ae": [9, 1754160, 12624], "435071f025ff6b13ecf15fba0c8e39cb": [9, 1766784, 327436], "4377f570418add3977865192e0e73d26": [9, 2094220, 16924], "443d3d4bbe4b3e5ddc3277be5f51207b": [9, 2111144, 605204], "4509cdfdaa3683d472058f5ea85394d2": [9, 2716348, 21340], "45323e6b85045d3e6b84330cf26df361": [9, 2737688, 281528], "45bc65410530ff99715c2506f3f4aabe": [9, 3019216, 541432], "45c30b94c3066a6595d9c67221238dab": [10, 0, 363692], "46d83e2884b1f4a6927fcce528eb34f0": [10, 363692, 2133156], "481b642a64296d82bf8e97b56beb5f0b": [10, 2496848, 28080], "498b44b8d0f08ffaccf5ce0e0cb52697": [10, 2524928, 203564], "4a7e76307e570c2b75e58e838cf28851": [10, 2728492, 25352], "4acfd8876477e159b4b5fd67c0a01d19": [10, 2753844, 151792], "4ae0783735328436dbf2443636699bbd": [10, 2905636, 35804], "4b36971ca51776d0d9aade4c4adc45ec": [10, 2941440, 466888], "4c58257450f7260b1bbfc4fc6312d90c": [11, 0, 469280], "4cecdb8f4b2f4807fb48854aa3d5b811": [11, 469280, 19160], "4cee08ee45d8522ea2b2e1ddd219c47e": [11, 488440, 1454324], "4e4af1a3e842ea869f9a2ea37f6a9365": [11, 1942764, 516452], "4f19e3587a48b9317b79c8fd722d7d52": [11, 2459216, 611416], "50c09ce4a4f665215faa0f6a55827f20": [11, 3070632, 20344], "510dad0c07edbf4ccb06521d09d680e3": [11, 3090976, 414164], "535bdfa97a0a65c3120f052a63dc0f0b": [12, 0, 925260], "53fa5d29730a75a206189f825b066d75": [12, 925260, 22608], "5516bdbae5c183430c69c6a20e0618c8": [12, 947868, 18476], "5625b2a69e1ca5033a824a8ac67d4442": [12, 966344, 591180], "5655db13061b12a7660e7e9633c28962": [12, 1557524, 23028], "56f4aff59094ff864eda9747c0ea4c8c": [12, 1580552, 19488], "573ed0a3714b260700ab39edb9c961db": [12, 1600040, 11148], "58314c8e92d4a6ade86ee09ee9735d6d": [12, 1611188, 544536], "58b83b8719232d7fbf57dde4ad0d33b2": [12, 2155724, 235720], "594d9d1971bc7865ae64f50e5f4dbc85": [12, 2391444, 12828], "5980fded61f4673ed08d35d21f61ebb5": [12, 2404272, 28460], "59b4eed57f4057df26c10e363be67a45": [12, 2432732, 97440], "5af64efc421d40570bb1995536f49c70": [12, 2530172, 26400], "5b4bf0a6582be2c69c42fc03c6c3fb0a": [12, 2556572, 385384], "5b70d14ae4122b86bb05e9071245f885": [13, 0, 1326772], "5ceef388b102f580553369c574f28af6": [13, 1326772, 25056], "5db4c4e23701b9206866fd3f3957f8ea": [13, 1351828, 75504], "5db6dc1958d88498f384c7dfd9fac663": [13, 1427332, 23756], "5dd7dfdc27d6a35975f14d484b658c4f": [13, 1451088, 17392], "5e25a7cbec1088d4ea8beb8933616cdd": [13, 1468480, 17572], "5e49564e049cbf3d012272f518e12788": [13, 1486052, 610688], "5f2f2c5268d5ef441370755eaacc4897": [13, 2096740, 8904], "5f715523143bdd8e577fb7cb71e750a5": [13, 2105644, 28504], "6181b0cc332fb6469e7cf37d82821467": [13, 2134148, 26424], "6194ec6e6abb69ccee9ac8fb4703d1da": [13, 2160572, 35076], "61b393fa15042442dee49eb765c509dd": [13, 2195648, 610660], "62789249d2aa9429f6160f7ddc97881b": [13, 2806308, 983204], "632369ae4f63a205095600c1851f422f": [14, 0, 31032], "6435e467c523194d201f21204ad6b779": [14, 31032, 409636], "6441615c2cba13db76e2e0380123b17d": [14, 440668, 16924], "655dec3d9f19ab3cb354faca46ec4733": [14, 457592, 525824], "665425a588bc21aae86ef7136b448626": [14, 983416, 29572], "665a20d8d86c5bccf9190e4a0bfb1417": [14, 1012988, 35812], "6765bc6f8d2f9ef7ecbab7c5452dafad": [14, 1048800, 32068], "6886a9e307ce7fb33c010c38579df5bd": [14, 1080868, 30736], "6a09bee901c5311853148a98d846bb86": [14, 1111604, 689980], "6b9a3a9d81aa86c9abcb333b0020d6a8": [14, 1801584, 1329964], "6c2c86401c028c28d4e3610a390f0766": [14, 3131548, 18940], "6c80ab49f3248f9107d28f23114aab4b": [15, 0, 1045376], "6db6f2ddacba67b658fd999f05ffd82f": [15, 1045376, 1397180], "6dc07ab54495e04fd72d224b7235f5a6": [15, 2442556, 551608], "6e522db2924c2f34044223b9c985db59": [15, 2994164, 32772], "6f0c5879204f4bdd5ec307468ff569c4": [15, 3026936, 32068], "6f2e9ff9f7ca918c63192da556b5239b": [16, 0, 997048], "6f42eeadac049e832a78af5121a1e4d9": [16, 997048, 13204], "6f6200db349df6f500d900a7b12bfafb": [16, 1010252, 319656], "6fb6d0b29273287e44506d2209b9badd": [16, 1329908, 204244], "712fd5e7a3b53548d36e77d6f1bb26ee": [16, 1534152, 22360], "713ef789eb3bd8dcf7825bf3ccc2f8ac": [16, 1556512, 1151080], "722508fb50f32d7fd61cb8b9c6690d7f": [16, 2707592, 23972], "731361f938780f6c053c0327a6db6c9b": [16, 2731564, 15692], "741cd48ff7cb5c723e4b1ce271dac1d0": [17, 0, 1644248], "751694bdbc87c97df54c12715e35bc75": [17, 1644248, 11180], "7561c2ef1964df8e1bc3be63bd32f9b9": [17, 1655428, 186768], "76ce3a3c5aa57f4316125ca8ef84a96c": [17, 1842196, 561372], "787f1abe883f2f2bfa9bf5cdcb85d9b8": [17, 2403568, 22456], "78a9f770e311e027eba23c66f5be2fe5": [17, 2426024, 24412], "7930a117f364d3a736aca387a10d3001": [17, 2450436, 348816], "797807db96c0e39210f0d415ff2ed43d": [17, 2799252, 153180], "7a72eb2d0575cd1cf98dfb9d62e22765": [17, 2952432, 41956], "7cc0c9e004fc384a982434d1e59ab038": [17, 2994388, 25328], "7cc392fc55c20473f928f193e620a8c1": [17, 3019716, 30956], "7e797f698540b191f9bc0b793f64bbd9": [18, 0, 934764], "7f0a1846feef681fb8a012a879164075": [18, 934764, 17544], "7f7d443be983a67b640efb285134cc90": [18, 952308, 443500], "8086dc96e59348c2a0309d881a1378ff": [18, 1395808, 326936], "80c82af107eb727d76e9820dbf35705c": [18, 1722744, 15304], "80e7d73f0c9cd80ffaea1ea67e4414b2": [18, 1738048, 512692], "81add97e85ac724bca1000d999c50e77": [18, 2250740, 68664], "81d66e30bd1244aba6f7d515a2e208c1": [18, 2319404, 28292], "81d74447aed0f9a981ec1e761f074c8c": [18, 2347696, 20008], "830cd27cf83ef7870efd1f54e1b40d13": [18, 2367704, 18740], "84895f97ca5adb63532295f933cd4182": [18, 2386444, 688568], "856245dccbe6d61852aa64ebb20ee06e": [19, 0, 929908], "86180852d6b513842e3b86e59210684c": [19, 929908, 1451088], "86325343b9858225c8daaaff13c2b038": [19, 2380996, 354824], "86deee26883e708b194ad44870732a16": [20, 0, 1855704], "8813ae925d8e8f816f223d0250094f98": [20, 1855704, 480036], "889a5adee83fac6a0e2988cb3e1bf4d4": [20, 2335740, 13832], "890fa2d8ca1a38ef1df0b0c03979053c": [20, 2349572, 644044], "895134ec4b5a8fbcb10279254ed57bf0": [20, 2993616, 23084], "8982774b60246813e5eb855bb154d029": [20, 3016700, 16284], "8a2004f55dbc6c4c34a4d03d069b261c": [20, 3032984, 17672], "8b2e3c3143f46270909780c06010f7c9": [20, 3050656, 24504], "8bd12b7269a916516a36160654eea8a7": [21, 0, 1243960], "8c1e306896b8365896b8976a004f178e": [21, 1243960, 12476], "8d5af2bc63a7d0d6b5f9f3b36b00f78c": [21, 1256436, 23484], "8dbb62f79fc4bf544acbd87a5f9cfb54": [21, 1279920, 814924], "8e43db33692f48eb2c48ba12d87d9a07": [21, 2094844, 84760], "8e5ad0533181c299f42816676b4070c2": [21, 2179604, 29056], "8e99f5586f76ae529fb7d21158e55633": [21, 2208660, 30908], "8edd05458523fc9f33ec7c22d4aa603b": [21, 2239568, 29056], "8f567b1e666816c70297798e9268e267": [21, 2268624, 449996], "8f616825e3a0e604d4c5891dddfd3a4d": [22, 0, 1377408], "8fe676260774af9bd47994fe05aacf01": [22, 1377408, 12524], "902b1d70e6c436b6f7cd055a097249bc": [22, 1389932, 305868], "90f36a16124e471241ac43a9519b3e32": [22, 1695800, 27968], "91f7dacafb711c5cfeb76a480355826f": [22, 1723768, 1133596], "92368af451b9311b623b845f1a9e5dc1": [22, 2857364, 33848], "9244aa06b3a43901de0bf3997320a017": [22, 2891212, 46288], "9280d39a99f2cba36ee4c6babe430f24": [22, 2937500, 746612], "933e86085a69ad91be59dc05a72d4d14": [23, 0, 710072], "93dc72702291142fcebac995ad019359": [23, 710072, 31104], "97820f0926e5bad3cea489c1be4ff749": [23, 741176, 352612], "9901a178adf3362a10b36882baea53d9": [23, 1093788, 588920], "992c5000ec8758194da9fbbbfc7e7936": [23, 1682708, 15692], "9a74c4703746aae12693d27a9e40a062": [23, 1698400, 1465284], "9aec3d4157216aa71669b828ee44da85": [23, 3163684, 17468], "9b33a36f19bd2f01e3d5fe85a6da5543": [23, 3181152, 245760], "9b81a3816f0fc6e07248c579e2e25e04": [24, 0, 619920], "9bb4ca35f638e5c888f36c05b05ceea9": [24, 619920, 41836], "9bec3ee7ae293147c2fae874e1e9a15b": [24, 661756, 354840], "9ccbefcb9748ec535f0b42dc1d051b38": [24, 1016596, 21028], "9d29583518208fa64b674cfac8ffa4ea": [24, 1037624, 33848], "9dd113885976f074bcb0a2b70234c10c": [24, 1071472, 623616], "9eec5a6c713f4a14dfd39a86840f2719": [24, 1695088, 12040], "9f2fa62df3e80fd3302d53180e281966": [24, 1707128, 589540], "a04613ff66deeb1143cccfe5a8b0cee7": [24, 2296668, 864624], "a1357021f04d159fd52c43a0c3f883e7": [25, 0, 812140], "a38de1f91d38ad656f746fb708d2dbe4": [25, 812140, 387336], "a4066a58257a62ae7ea92dcbba315ff0": [25, 1199476, 19172], "a41ee1d3643ce972ddfb0cc8753eb8e6": [25, 1218648, 19312], "a4334f680bf9b5e4b2ce5829454ce42d": [25, 1237960, 25548], "a5340c952def78dbf57c517252669223": [25, 1263508, 668300], "a6b644929ba7c9a30772e4bea3c8c7e5": [25, 1931808, 24156], "a7494592af0f81b4d25c075d6ec24d7c": [25, 1955964, 40080], "a917bc1cb0912e66460333fb70340e2e": [25, 1996044, 15980], "aa0ab3955d93a44145b72d8592cc2d27": [25, 2012024, 15724], "ab1c1989e1f495fb46123d87cb5dfa7d": [25, 2027748, 17912], "ac001edb2cc009db84ad100e90923e0f": [25, 2045660, 41904], "ac48a4f49c5edc94963554f5a3dbe84f": [25, 2087564, 672068], "acc95abf315d6b84c0900b79c868d1a2": [25, 2759632, 250052], "ad973b6896076d9d41c0a6461f344121": [25, 3009684, 108668], "ae5c533ed93dc5b579278c25491fb878": [25, 3118352, 20908], "aedcb3aebff36880eac5cac8f736194e": [25, 3139260, 118692], "aeff90a6db00cc2a9d14753d240b6d18": [25, 3257952, 14992], "af96cde3dda22ba4fe48d187c73b7f73": [25, 3272944, 26468], "b012017c1b02904d7862b8909143410b": [26, 0, 928452], "b0638b1ce913fc785127af24aecc1ef7": [26, 928452, 14132], "b081dd145fbf39b0396c0faa7f7f42d3": [26, 942584, 684428], "b281aaa711735b247ef0525aacf39c65": [26, 1627012, 23836], "b29e7e275c1fbe64cae12f10bcbcb420": [26, 1650848, 61128], "b2fe6b055ac8b27693119c7b3701c30c": [26, 1711976, 19736], "b45884f0b7893fd9f2dd904e844c704b": [26, 1731712, 75896], "b5592d7474021e7b625ed7317e8146c6": [26, 1807608, 1055316], "b5782a94d87504aa7cb242629bce24bf": [26, 2862924, 405084], "b6184d0f620858cccdcb82bb9340c672": [26, 3268008, 12652], "b803ad290ed66d17f62116a5532e796f": [27, 0, 582552], "b82ae74e84ca35f98ff02e8519845496": [27, 582552, 869528], "b8dc5f4d163bc704897dacf7246f7eb3": [27, 1452080, 403172], "b98b7b0d9048eb8019fec07f1da0b126": [27, 1855252, 21052], "ba44cf5d3165214d85fee5779ccfe14e": [27, 1876304, 102116], "ba69280f0120418f8584aa14c60b1c15": [27, 1978420, 35892], "bae024babedd36e6e84e0bc0101fd08d": [27, 2014312, 5600], "bb1c07afd22f6549f8b0b0cff2c17ad8": [27, 2019912, 222996], "bb7d6a5cf8bf6b213755f0c7230af9bf": [27, 2242908, 240756], "bba71e4b8e57392635c89646426cf7ab": [27, 2483664, 28720], "bc04780f6ab71c47e566fd5cdd676361": [27, 2512384, 582816], "bca014a696f493c05aae62f4075dca12": [27, 3095200, 15372], "be17a893befde77696e24c458513c15c": [27, 3110572, 20052], "bed0cf4cefef76915179d51087e065e3": [27, 3130624, 23508], "beebae80e13aece2e26d8f00eba41fde": [27, 3154132, 29208], "bef9124ffaca5f478bac0d1650970052": [27, 3183340, 19284], "bf14f48990bd2f0e58c1976a79c41d61": [28, 0, 721760], "bf2fe951b64a678b4c69b9f209c3ea38": [28, 721760, 163256], "bf3709a7f45245ce5e769e1dcf0ed1b8": [28, 885016, 11532], "bf5b3a02430cf6ef45de9f60cc663427": [28, 896548, 113524], "c006971e4db11d0dbbb0fea4a83614f0": [28, 1010072, 40292], "c0da42cd3a8eb3db3157b135dae7bd7d": [28, 1050364, 903052], "c224d7f596afa55f291199a304f47ff1": [28, 1953416, 517004], "c351fe9afc816550e74834213e8ba07a": [28, 2470420, 283128], "c368f73dc5cd4d55ad3548f58ac84d7b": [28, 2753548, 17940], "c449501f26ce9bb5affe5ae0079e3c44": [28, 2771488, 19216], "c60e95697bc286bb06a20aef11c7784e": [28, 2790704, 37584], "c63222e1e565b4889f15a2a81203ffe9": [28, 2828288, 28276], "c63f3a8a07e8c43ceebb755469c2cc21": [28, 2856564, 114688], "c6a14567fae9e3a3e953a5259b163b1f": [28, 2971252, 600584], "c6a4e13e56e71568b818389536eb5e7f": [29, 0, 908896], "c6b7ea2338a55eaca4a344a146d24e2b": [29, 908896, 16780], "c7bd2980b67abac4f9bd090e9f4d9cdb": [29, 925676, 551608], "c8bbc19e00775fff85c694ba1df94529": [29, 1477284, 13560], "ca02e4eb3ac221b571372522930f7a06": [29, 1490844, 32300], "cc24a6ba2887b8f2aa1549484c31c783": [29, 1523144, 22568], "cc251e74bb4cab39461742a4b803324f": [29, 1545712, 32984], "cc366cb68c81f3bb3a249a7382293ba8": [29, 1578696, 112176], "cdd2ebc82a893bb5da5da4b2842b19b2": [29, 1690872, 27204], "ce4a3627a8149883d583d2841478f67a": [29, 1718076, 669872], "cf9c56b9c9dd36d00bff6ac7cc43ac75": [29, 2387948, 18452], "cfdf6c4434f3f161f0b514acf85718f0": [29, 2406400, 112552], "d142689c6bc49d00717f5584987e9506": [29, 2518952, 512156], "d250a1dbf900708efb70a9ca1c79aaa3": [29, 3031108, 20864], "d2f97fe6f9b2ceecd44a54a2dc2820c7": [29, 3051972, 681916], "d39e29b06cf0e02913e09ae2ecfa2509": [30, 0, 1333688], "d65fc0a1ec5c7d56e99547604241344b": [30, 1333688, 162496], "d7197707955e42c4a5a6ec8c0dfecaf9": [30, 1496184, 404980], "d749070c0b5b335a25d77e6926f5cf3b": [30, 1901164, 23316], "d75c1791a94bb242b9727eea9a928bf5": [30, 1924480, 104264], "d807c3c97d54895fb51ddfb76f738f88": [30, 2028744, 34668], "d8a6b5199685c4f897733841ad69f2d7": [30, 2063412, 543084], "d9042666d6e1844f7c8500b75256245a": [30, 2606496, 15484], "d98ee211ee2e56335af4c71602d9ea77": [30, 2621980, 25232], "d995dfcf8590e31f5d51e6d95c3faa55": [30, 2647212, 24280], "da59b3d98b161a9e145592ded78c7d3c": [30, 2671492, 918352], "db022ceb6d3db675ecdc81ad93d0def3": [31, 0, 2371980], "dbc245c2984c871d5403a5686747d628": [31, 2371980, 462604], "dd946c9ed8e2c261566882c1a85b51b6": [31, 2834584, 661000], "de8f70e02270a44686ce63652582a6a7": [31, 3495584, 181984], "deb4e3014fbf543c8dea7cbc390991e4": [32, 0, 723644], "ded6435ac67f62cf26dbff72c8981519": [32, 723644, 1489900], "e06586767434df76b17e54330686259f": [32, 2213544, 27180], "e0d80a74e483d822ad00ee89e72623b2": [32, 2240724, 798644], "e1a75d1c40a297d8be2fd984cc29f209": [32, 3039368, 677252], "e1af25cad21577e94e8e566273e457d8": [32, 3716620, 20532], "e2e7b4fe2988181d086441822a773cf6": [32, 3737152, 54232], "e32a127756f10aa1d0de8f9f464c983d": [33, 0, 1402088], "e33f3f0ac525c7b56cee733f6739f5a2": [33, 1402088, 22116], "e39e7b26d62751369f165a96ff670ad2": [33, 1424204, 20016], "e460165d42efe70ae4eb81288ae1879c": [33, 1444220, 16296], "e5669279ba4139f1224c393330016ce4": [33, 1460516, 15368], "e5a9ec1956d04241694685453c6fc45f": [33, 1475884, 16872], "e5ef116932a2ad7154b3710bad1c401a": [33, 1492756, 1005128], "e6830ddf5a6133fca4c40619b8919b18": [33, 2497884, 746612], "e71cb2eb8b3bdebd8b3f7beed3d5d36f": [33, 3244496, 470244], "e7bfd31b1771f9a3620d31356a774419": [33, 3714740, 24068], "e8384eabde403e1ee4fc6a38f02eccd9": [33, 3738808, 18800], "e87235de2b2ea419ec87af23a45ecf10": [33, 3757608, 20732], "e8eff70b126674c8bb13532d15743e3f": [34, 0, 591788], "e95889b83bbf902af1b835d860f10719": [34, 591788, 1498716], "ea0d0ede50feab155c188df7b471dd31": [34, 2090504, 1678452], "ea9e18c12149377eff8c2b49726de7a6": [34, 3768956, 13752], "eba2bf671c587847a2f350e2971c77c0": [35, 0, 24188], "ebf77609c63982855556ca7fccb4fe13": [35, 24188, 705204], "ec8d0b7a7f26cc637ef98f0666acfdb2": [35, 729392, 446440], "ed12d4b0175d1aa291b8793cd3b2378c": [35, 1175832, 10024], "ed2ca1ec93932b41200ec51fdbe58987": [35, 1185856, 317188], "edd6d79c4a8914577fa77e803dee25f1": [35, 1503044, 17124], "ee4ee22a152aabea9108b41dc0e345ff": [35, 1520168, 672664], "ee50b7fc4540ef6f5414705c5ba9a8bb": [35, 2192832, 20048], "ef6fea629ccbe005d9952bc8146fd4a2": [35, 2212880, 24768], "ef996c5389adc5257f277dea5d86230d": [35, 2237648, 100988], "efb3f9a16f249b6c708d894307f6506e": [35, 2338636, 24212], "f06c65f0f8ee03353b3405ba93d2876d": [35, 2362848, 5612], "f128725796b2b2701207f7e075402ed2": [35, 2368460, 14664], "f144fbb76b7590561f32d7bad558a312": [36, 0, 1607640], "f27ce953660e055693bd51b8346c8ae7": [36, 1607640, 22112], "f31ac1c528672a6d6715d2136b29874a": [36, 1629752, 24628], "f379928cb7a1bc0265af05aaae3b87f4": [36, 1654380, 25492], "f42ed8b6ec7c7c92ac44edf250c51503": [36, 1679872, 1378800], "f53822318e04539f1e327f980e423d50": [36, 3058672, 18908], "f6d3fad0bcc2595a25b748e9a01149c2": [37, 0, 744464], "f6ee6b94464d9f75ffc4ad4a6beb969f": [37, 744464, 203764], "f8aa618364d7bc236c27dccd416e3498": [37, 948228, 29368], "f8ea8c1b0468572afc6a08d55671940c": [37, 977596, 29788], "f989ab49d50d996e1313ffa7b7fdf022": [37, 1007384, 357096], "fa70fc01348a482e391b0e3ad4024ff6": [37, 1364480, 18808], "fb3431e433d868ea669d9d78390c6f53": [37, 1383288, 141468], "fb7af264165efecab1a935a1cfc1e6ee": [37, 1524756, 27944], "fc9f620bb6d7e238ca40aa9f30b1c124": [37, 1552700, 25000], "fcffd3a250d75641b2a9c5a7dcc333fc": [37, 1577700, 21364], "fd1d1af39d3b473651c2365436e2d739": [37, 1599064, 74416], "fd286923c80a1535517d1b5ca614570e": [37, 1673480, 18776], "fd8e31a479af40251e4b7c67f56a46e8": [37, 1692256, 17464], "fdeb009e6d6b57a9b492077ed68c3876": [37, 1709720, 602368], "fe18464e8a6d66be26663028acbc6b2b": [37, 2312088, 26788], "fe50319cae8fd1d54ea65dc33d901c82": [37, 2338876, 15360], "fe8a2fe830183513c71232214f77f678": [37, 2354236, 1026304], "fff53119b3ef5978438539e56b4f8563": [37, 3380540, 38664]}};
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const b64d = (s) => Uint8Array.from(atob(s.trim()), (c) => c.charCodeAt(0));
+const b64e = (u) => { let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+let KEY = null, D = null;
+const P = {}, KIDS = {}, SRC_PEOPLE = {};
+// ---------- crypto ----------
+async function derive(pw) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: b64d(CFG.salt), iterations: CFG.iter, hash: "SHA-256" }, base, 256));
+}
+async function decryptUrl(url) {
+  let r; const m = url.match(/^m\/(.+)\.txt$/);
+  if (m) { const [k, off, len] = CFG.idx[m[1]]; r = await fetch("m/p" + String(k).padStart(2, "0") + ".txt", { headers: { Range: "bytes=" + off + "-" + (off + len - 1) } }); if (r.status !== 206 && r.status !== 200) throw new Error("fetch " + r.status); }
+  else { r = await fetch(url); if (!r.ok) throw new Error("fetch " + r.status); }
+  let txt = await r.text(); if (m && r.status === 200) { const [, off, len] = CFG.idx[m[1]]; txt = txt.slice(off, off + len); }
+  const buf = b64d(txt);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, KEY, buf.slice(12)));
+}
+async function unlockWith(raw) {
+  KEY = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  const bytes = await decryptUrl(CFG.data);
+  D = JSON.parse(new TextDecoder().decode(bytes));
+}
+const IMG = new Map(); let active = 0; const queue = [];
+function pump() { while (active < 6 && queue.length) { const j = queue.shift(); active++; j().finally(() => { active--; pump(); }); } }
+function imgUrl(name) {
+  if (!IMG.has(name)) IMG.set(name, new Promise((res, rej) => { queue.push(() => decryptUrl("m/" + name + ".txt").then((b) => res(URL.createObjectURL(new Blob([b], { type: "image/jpeg" })))).catch(rej)); pump(); }));
+  return IMG.get(name);
+}
+// lazy background-image / img loader
+const io = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) { io.unobserve(e.target); loadEl(e.target); } }, { rootMargin: "300px" });
+function loadEl(el) {
+  const n = el.dataset.enc; if (!n) return;
+  imgUrl(n).then((u) => { if (el.tagName === "IMG") el.src = u; else { el.style.backgroundImage = `url("${u}")`; el.textContent = ""; } }).catch(() => {});
+}
+function hydrate(root, eager) { root.querySelectorAll("[data-enc]").forEach((el) => eager ? loadEl(el) : io.observe(el)); }
+// ---------- login ----------
+async function boot() {
+  const saved = sessionStorage.getItem("fk") || localStorage.getItem("fk");
+  if (saved) { try { await unlockWith(b64d(saved)); return start(); } catch (e) { sessionStorage.removeItem("fk"); localStorage.removeItem("fk"); } }
+  $("#login").style.display = "flex";
+}
+$("#lform").addEventListener("submit", async (ev) => {
+  ev.preventDefault(); const btn = $("#go"); btn.disabled = true; btn.textContent = "Opening…"; $("#err").textContent = "";
+  try {
+    const raw = await derive($("#pw").value);
+    await unlockWith(raw);
+    sessionStorage.setItem("fk", b64e(raw)); if ($("#remember").checked) localStorage.setItem("fk", b64e(raw));
+    $("#pw").value = ""; start();
+  } catch (e) { $("#err").textContent = e && e.name === "OperationError" ? "That password didn't work." : "Couldn't open the site (" + (e.message || e) + ")."; }
+  btn.disabled = false; btn.textContent = "Open";
+});
+$("#lockbtn").onclick = () => { sessionStorage.removeItem("fk"); localStorage.removeItem("fk"); location.hash = ""; location.reload(); };
+// ---------- data model ----------
+function start() {
+  $("#login").style.display = "none"; $("#app").style.display = "block";
+  for (const p of D.people) P[p.id] = p;
+  for (const p of D.people) for (const r of p.parents || []) if (r.type === "parent") (KIDS[r.id] = KIDS[r.id] || []).push(p.id);
+  for (const p of D.people) for (const s of p.src || []) (SRC_PEOPLE[s] = SRC_PEOPLE[s] || []).push(p.id);
+  D.mediaById = Object.fromEntries(D.media.map((m) => [m.id, m]));
+  D.mediaOf = {}; for (const m of D.media) for (const pid of m.people || []) (D.mediaOf[pid] = D.mediaOf[pid] || []).push(m);
+  window.addEventListener("hashchange", route); route();
+}
+const nameOf = (p) => (p && ((p.canvas && p.canvas.name) || [p.given, p.surname].filter(Boolean).join(" "))) || "Unknown";
+const yearIn = (s) => { const m = String(s || "").match(/\b(1[5-9]\d\d|20\d\d)\b/); return m ? m[1] : ""; };
+function years(p) {
+  const b = yearIn(p.birth_date) || yearIn(p.canvas && p.canvas.born), d = yearIn(p.death_date) || yearIn(p.canvas && p.canvas.died);
+  if (!b && !d) return p.living ? "Living" : (p.death_date || (p.canvas && p.canvas.died) ? "Deceased" : "");
+  return (b || "?") + "–" + (d || (p.living ? "" : ""));
+}
+function parentsOf(id) { const p = P[id]; if (!p) return {}; const ps = (p.parents || []).filter((r) => r.type === "parent").map((r) => P[r.id]).filter(Boolean); let f = ps.find((x) => x.sex === "M"), m = ps.find((x) => x.sex === "F" && x !== f); for (const x of ps) { if (!f && x !== m) f = x; else if (!m && x !== f) m = x; } return { f, m }; }
+const spousesOf = (id) => ((P[id] && P[id].spouses) || []).filter((s) => P[s.id]);
+const kidsOf = (id) => (KIDS[id] || []).filter((k) => P[k]).sort((a, b) => (yearIn(P[a].birth_date) || 9999) - (yearIn(P[b].birth_date) || 9999));
+const confTag = (c) => c ? `<span class="tag tag-${esc(String(c).toLowerCase())}">${esc(c)}</span>` : "";
+const initials = (p) => nameOf(p).split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+function thumbOf(p) { const m = p && p.portrait && D.mediaById[p.portrait]; return m && m.pages && m.pages[0] ? m.pages[0].t : null; }
+const pLink = (id) => "#/p/" + encodeURIComponent(id);
+// ---------- router ----------
+function route() {
+  const h = decodeURIComponent(location.hash.slice(2)); const [r, ...rest] = h.split("/"); const arg = rest.join("/");
+  document.querySelectorAll("nav.main a").forEach((a) => a.classList.toggle("on", a.dataset.r === (r || "tree") || (r === "p" && a.dataset.r === "people")));
+  const v = $("#view"); v.className = ""; window.scrollTo(0, 0); closeLB();
+  if (!r || r === "tree") return viewTree(arg || sessionStorage.getItem("focus") || D.default_focus);
+  if (r === "p") return viewPerson(arg);
+  if (r === "people") return viewPeople();
+  if (r === "media") return viewMedia();
+  if (r === "story") return viewStory(arg);
+  if (r === "sources") return viewSources();
+  viewTree(D.default_focus);
+}
+// ---------- tree ----------
+const ICON = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px"><circle cx="12" cy="12" r="7"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg>`;
+const W = 170, H = 78, GX = 14, VG = 62, RH = H + VG;
+let tv = { x: 0, y: 0, k: 1 }, gUp = +(sessionStorage.getItem("gUp") || 4), gDown = +(sessionStorage.getItem("gDown") || 3);
+function viewTree(focus) {
+  if (!P[focus]) focus = D.default_focus in P ? D.default_focus : D.people[0].id;
+  sessionStorage.setItem("focus", focus);
+  const v = $("#view"); v.className = "full";
+  const opt = (n, cur) => [1,2,3,4,5,6,7,8,10,12].map((i) => `<option value="${i}" ${i === cur ? "selected" : ""}>${i}</option>`).join("");
+  v.innerHTML = `<div id="treewrap"><div id="treebar" class="sans">
+    <div style="position:relative"><input id="tq" placeholder="Find a person to center…" autocomplete="off" style="width:230px"><div class="sugg" id="sg" hidden></div></div>
+    <label class="btn" style="padding:4px 8px">Up <select id="gu">${opt(0, gUp)}</select></label>
+    <label class="btn" style="padding:4px 8px">Down <select id="gd">${opt(0, gDown)}</select></label>
+    <div class="grp"><button id="zi" title="Zoom in">＋</button><button id="zo" title="Zoom out">－</button><button id="zf" title="Fit">⤢</button><button id="zc" title="Center on focus">◎</button></div>
+    <a class="btn hidem" href="${pLink(focus)}" style="background:rgba(255,253,249,.96)">Open ${esc(nameOf(P[focus]))}</a>
+  </div><div id="treecanvas"></div>
+  <div class="legend hidem">Click a card to open the person · <span style="color:var(--acc)">${ICON}</span> re-centers the tree · drag to pan, scroll or pinch to zoom · <b style="color:var(--ok)">✓</b> Confirmed <b style="color:var(--lk)">≈</b> Likely <b>?</b> Possible</div></div>`;
+  $("#gu").onchange = (e) => { gUp = +e.target.value; sessionStorage.setItem("gUp", gUp); viewTree(focus); };
+  $("#gd").onchange = (e) => { gDown = +e.target.value; sessionStorage.setItem("gDown", gDown); viewTree(focus); };
+  personSearch($("#tq"), $("#sg"), (id) => { location.hash = "#/tree/" + encodeURIComponent(id); });
+  const L = layout(focus);
+  const c = $("#treecanvas"); c.style.width = L.w + "px"; c.style.height = L.h + "px";
+  let svg = `<svg width="${L.w}" height="${L.h}" style="position:absolute;left:0;top:0;overflow:visible" fill="none" stroke="#b9a68f" stroke-width="1.6">`;
+  for (const ln of L.lines) svg += `<path d="${ln}"/>`;
+  svg += "</svg>";
+  let html = svg;
+  for (const n of L.nodes) {
+    const p = P[n.id], t = thumbOf(p), cf = { Confirmed: "✓", Likely: "≈", Possible: "?" }[p.confidence] || "";
+    html += `<div class="tc ${esc(p.sex || "U")} ${n.id === focus ? "focus" : ""}" style="left:${n.x}px;top:${n.y}px" data-id="${esc(n.id)}">
+      <div class="ph" ${t ? `data-enc="${t}"` : ""}>${t ? "" : esc(initials(p))}</div>
+      <div style="min-width:0"><div class="nm">${esc(nameOf(p))}</div><div class="yr">${esc(years(p))}</div></div>
+      <span class="cf ${esc(p.confidence || "")}" title="${esc(p.confidence || "")}">${cf}</span>
+      <button class="rf" data-f="${esc(n.id)}" title="Center the tree on ${esc(nameOf(p))}">${ICON}</button></div>`;
+  }
+  for (const m of L.more) html += `<span class="more" style="left:${m.x}px;top:${m.y}px" data-f="${esc(m.id)}" title="More generations">${m.up ? "▲" : "▼"} more</span>`;
+  c.innerHTML = html; hydrate(c, false);
+  c.addEventListener("click", (e) => {
+    const f = e.target.closest("[data-f]"); if (f) { e.stopPropagation(); location.hash = "#/tree/" + encodeURIComponent(f.dataset.f); return; }
+    const card = e.target.closest(".tc"); if (card && !moved) location.hash = pLink(card.dataset.id);
+  });
+  panzoom($("#treewrap"), c, L);
+}
+function layout(focus) {
+  const nodes = [], lines = [], more = [], placed = new Set();
+  const put = (id, x, row) => { nodes.push({ id, x, y: row * RH }); placed.add(id); };
+  // ancestors: width of the block above person id
+  const memo = new Map();
+  function aw(id, d) {
+    const k = id + ":" + d; if (memo.has(k)) return memo.get(k);
+    const { f, m } = parentsOf(id); let w = 0;
+    if (d > 0 && (f || m)) { const ws = [f, m].filter(Boolean).map((x) => bw(x.id, d - 1)); w = ws.reduce((a, b) => a + b, 0) + GX * (ws.length - 1); }
+    memo.set(k, w); return w;
+  }
+  const bw = (id, d) => Math.max(W, aw(id, d)); // block = person + their ancestors
+  function placeParents(id, d, left, row, cx) { // places parents of id in [left, left+aw]; connects to child center cx at row
+    const { f, m } = parentsOf(id); const ps = [f, m].filter(Boolean);
+    if (!ps.length) return;
+    if (d <= 0) { more.push({ id, x: cx, y: row * RH - 20, up: true }); return; }
+    let x = left; const centers = [];
+    for (const p of ps) { const w = bw(p.id, d - 1); const px = x + (w - W) / 2; put(p.id, px, row - 1); centers.push(px + W / 2); placeParents(p.id, d - 1, x + (w - aw(p.id, d - 1)) / 2, row - 1, px + W / 2); x += w + GX; }
+    const yb = (row - 1) * RH + H, ym = yb + VG / 2, yc = row * RH;
+    const mid = centers.length > 1 ? (centers[0] + centers[1]) / 2 : centers[0];
+    if (centers.length > 1) lines.push(`M${centers[0] + W / 2} ${(row - 1) * RH + H / 2}H${centers[1] - W / 2}`); // couple bar
+    for (const c of centers) lines.push(`M${c} ${yb}V${ym}`);
+    lines.push(`M${Math.min(...centers, cx)} ${ym}H${Math.max(...centers, cx)}`); lines.push(`M${cx} ${ym}V${yc}`);
+    if (centers.length > 1) lines.push(`M${mid} ${(row - 1) * RH + H / 2}V${ym}`);
+  }
+  // descendants (tidy)
+  const dmemo = new Map();
+  function unitOf(id) { const sp = spousesOf(id).map((s) => s.id); return sp.length > 1 ? [...sp.slice(1).reverse(), id, sp[0]] : [id, ...sp]; }
+  function groups(id) {
+    const ks = kidsOf(id), sp = spousesOf(id).map((s) => s.id), g = sp.map((s) => ({ s, kids: [] })), none = { s: null, kids: [] };
+    for (const k of ks) { const pr = (P[k].parents || []).map((r) => r.id); const hit = g.find((x) => pr.includes(x.s)); (hit || none).kids.push(k); }
+    return [...g, none].filter((x) => x.kids.length);
+  }
+  function dw(id, d, seen) {
+    const u = unitOf(id).length * W + (unitOf(id).length - 1) * GX;
+    if (d <= 0) return u; let s = 0, n = 0;
+    for (const gr of groups(id)) for (const k of gr.kids) { if (seen.has(k)) continue; s += dw(k, d - 1, seen); n++; }
+    return Math.max(u, s + GX * 2 * Math.max(0, n - 1));
+  }
+  function placeDesc(id, d, left, row, seen, isFocus) {
+    const unit = unitOf(id).filter((x) => x === id || !placed.has(x) || isFocus);
+    const width = dw(id, d, seen), uw = unit.length * W + (unit.length - 1) * GX;
+    let ux = left + (width - uw) / 2; const pos = {};
+    unit.forEach((u, i) => { const x = ux + i * (W + GX); pos[u] = x + W / 2; if (!placed.has(u)) put(u, x, row); });
+    for (let i = 1; i < unit.length; i++) lines.push(`M${pos[unit[i - 1]] + W / 2} ${row * RH + H / 2}H${pos[unit[i]] - W / 2}`);
+    const gs = groups(id); if (!gs.length) return pos;
+    if (d <= 0) { more.push({ id, x: pos[id], y: row * RH + H + 4, up: false }); return pos; }
+    let x = left + (width - (gs.reduce((a, g) => a + g.kids.filter((k) => !seen.has(k)).reduce((s, k) => s + dw(k, d - 1, seen) + GX * 2, 0), 0) - GX * 2)) / 2;
+    const yb = row * RH + H, ym = yb + VG / 2;
+    for (const g of gs) {
+      const from = g.s && pos[g.s] ? (pos[id] + pos[g.s]) / 2 : pos[id];
+      const fromY = g.s && pos[g.s] ? row * RH + H / 2 : yb;
+      const kc = [];
+      for (const k of g.kids) { if (seen.has(k)) continue; seen.add(k); const w = dw(k, d - 1, seen); const kp = placeDesc(k, d - 1, x, row + 1, seen); kc.push(kp[k]); x += w + GX * 2; }
+      if (!kc.length) continue;
+      const yy = ym + (gs.length > 1 ? (gs.indexOf(g) - (gs.length - 1) / 2) * 6 : 0);
+      lines.push(`M${from} ${fromY}V${yy}`); lines.push(`M${Math.min(from, ...kc)} ${yy}H${Math.max(from, ...kc)}`);
+      for (const c of kc) lines.push(`M${c} ${yy}V${(row + 1) * RH}`);
+    }
+    return pos;
+  }
+  const seen = new Set([focus]);
+  const pos = placeDesc(focus, gDown, 0, 0, seen, true);
+  // ancestor blocks for focus and each spouse on row 0
+  const unit = unitOf(focus); let rightEdge = -Infinity;
+  const fi = unit.indexOf(focus);
+  unit.forEach((id, i) => {
+    const w = aw(id, gUp); const { f, m } = parentsOf(id); if (!f && !m) return;
+    const cx = pos[id]; let l = cx - w / 2;
+    // keep the focus person's ancestors to the left of the next spouse's
+    if (i === fi && unit[i + 1] && unit.slice(i + 1).some((x) => parentsOf(x).f || parentsOf(x).m)) l = Math.min(l, (cx + pos[unit[i + 1]]) / 2 - GX - w);
+    l = Math.max(l, rightEdge + GX * 2);
+    placeParents(id, gUp, l, 0, cx); rightEdge = l + w;
+  });
+  // normalize
+  const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
+  const minX = Math.min(...xs, ...more.map((m) => m.x - 30)) - 40, minY = Math.min(...ys, ...more.map((m) => m.y)) - 70;
+  for (const n of nodes) { n.x -= minX; n.y -= minY; } for (const m of more) { m.x -= minX; m.y -= minY; }
+  const sh = (s) => s.replace(/([MHV])(-?[\d.]+)(?: (-?[\d.]+))?/g, (_, c, a, b) => c === "M" ? `M${+a - minX} ${+b - minY}` : c === "H" ? `H${+a - minX}` : `V${+a - minY}`);
+  const lns = lines.map(sh);
+  const fn = nodes.find((n) => n.id === focus);
+  return { nodes, lines: lns, more, w: Math.max(...nodes.map((n) => n.x)) + W + 40, h: Math.max(...nodes.map((n) => n.y), ...more.map((m) => m.y)) + H + 60, fx: fn.x + W / 2, fy: fn.y + H / 2 };
+}
+let moved = false;
+function panzoom(wrap, c, L) {
+  const apply = () => { c.style.transform = `translate(${tv.x}px,${tv.y}px) scale(${tv.k})`; };
+  const center = () => { const r = wrap.getBoundingClientRect(); tv.k = Math.min(1, Math.max(0.5, r.width / 1100)); tv.x = r.width / 2 - L.fx * tv.k; tv.y = r.height * 0.55 - L.fy * tv.k; apply(); };
+  const fit = () => { const r = wrap.getBoundingClientRect(); tv.k = Math.min(1.2, (r.width - 20) / L.w, (r.height - 70) / L.h); tv.x = (r.width - L.w * tv.k) / 2; tv.y = 60 + (r.height - 70 - L.h * tv.k) / 2; apply(); };
+  const zoomAt = (f, px, py) => { const k = Math.min(2.5, Math.max(0.08, tv.k * f)); tv.x = px - (px - tv.x) * (k / tv.k); tv.y = py - (py - tv.y) * (k / tv.k); tv.k = k; apply(); };
+  center();
+  $("#zi").onclick = () => { const r = wrap.getBoundingClientRect(); zoomAt(1.25, r.width / 2, r.height / 2); };
+  $("#zo").onclick = () => { const r = wrap.getBoundingClientRect(); zoomAt(0.8, r.width / 2, r.height / 2); };
+  $("#zf").onclick = fit; $("#zc").onclick = center;
+  wrap.addEventListener("wheel", (e) => { e.preventDefault(); const r = wrap.getBoundingClientRect(); zoomAt(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  const pts = new Map(); let last = null, lastD = 0, sx = 0, sy = 0;
+  wrap.addEventListener("pointerdown", (e) => { if (e.target.closest("#treebar")) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = false; sx = e.clientX; sy = e.clientY; last = { x: e.clientX, y: e.clientY }; wrap.classList.add("drag"); if (pts.size === 2) { const [a, b] = [...pts.values()]; lastD = Math.hypot(a.x - b.x, a.y - b.y); } });
+  wrap.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 6) moved = true;
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); const r = wrap.getBoundingClientRect(); if (lastD) zoomAt(d / lastD, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); lastD = d; return; }
+    if (moved && last) { tv.x += e.clientX - last.x; tv.y += e.clientY - last.y; apply(); if (!wrap.hasPointerCapture(e.pointerId)) try { wrap.setPointerCapture(e.pointerId); } catch (_) {} }
+    last = { x: e.clientX, y: e.clientY };
+  });
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) lastD = 0; if (!pts.size) { wrap.classList.remove("drag"); last = null; setTimeout(() => (moved = false), 0); } };
+  wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
+}
+function personSearch(input, box, onPick) {
+  const idx = D.people.map((p) => ({ id: p.id, t: (nameOf(p) + " " + (p.alt_names || "") + " " + (p.given || "") + " " + (p.surname || "")).toLowerCase() }));
+  input.oninput = () => {
+    const q = input.value.trim().toLowerCase(); if (!q) { box.hidden = true; return; }
+    const ws = q.split(/\s+/); const hits = idx.filter((x) => ws.every((w) => x.t.includes(w))).slice(0, 30);
+    box.innerHTML = hits.map((h) => `<div data-id="${esc(h.id)}">${esc(nameOf(P[h.id]))} <span style="color:#998">${esc(years(P[h.id]))}</span></div>`).join("") || "<div>No match</div>"; box.hidden = false;
+  };
+  box.onclick = (e) => { const d = e.target.closest("[data-id]"); if (d) { box.hidden = true; input.value = ""; onPick(d.dataset.id); } };
+  input.onkeydown = (e) => { if (e.key === "Enter") { const d = box.querySelector("[data-id]"); if (d) { box.hidden = true; onPick(d.dataset.id); } } if (e.key === "Escape") box.hidden = true; };
+}
+// ---------- person ----------
+function fcard(id, extra) {
+  const p = P[id]; if (!p) return ""; const t = thumbOf(p);
+  return `<a class="fcard" href="${pLink(id)}"><span class="ph" ${t ? `data-enc="${t}"` : ""}>${t ? "" : esc(initials(p))}</span><span><b>${esc(nameOf(p))}</b><small>${esc(years(p))}${extra ? " · " + extra : ""}</small></span></a>`;
+}
+function paras(t) { return String(t || "").split(/\n{2,}|\n/).filter((x) => x.trim()).map((x) => `<p>${esc(x)}</p>`).join(""); }
+function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s)<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+function viewPerson(id) {
+  const p = P[id], v = $("#view");
+  if (!p) { v.innerHTML = `<p>Person not found. <a href="#/people">Back to people</a></p>`; return; }
+  document.title = nameOf(p) + " · Family Tree";
+  const c = p.canvas || {}, t = thumbOf(p), pm = p.portrait && D.mediaById[p.portrait];
+  const kv = [];
+  const add = (k, val) => { if (val) kv.push(`<dt>${k}</dt><dd>${linkify(val)}</dd>`); };
+  add("Born", [p.birth_date, p.birth_place].filter(Boolean).join(", ")); if (c.born && c.born !== p.birth_date) add(p.birth_date ? "Birth detail" : "Born", c.born);
+  add("Died", [p.death_date, p.death_place].filter(Boolean).join(", ")); if (c.died && c.died !== p.death_date) add(p.death_date ? "Death detail" : "Died", c.died);
+  add("Burial", p.burial); add("Places", c.places); add("Also known as", p.alt_names);
+  add("Sex", { M: "Male", F: "Female" }[p.sex]); if (p.living) add("Status", "Living");
+  if (c.lines) add("Family line", c.lines.map((l) => D.lines[l] || l).join(", "));
+  const { f, m } = parentsOf(id);
+  const parents = (p.parents || []).map((r) => fcard(r.id, (r.type === "stepparent" ? "step-parent · " : "") + (r.conf || ""))).join("");
+  const sps = spousesOf(id).map((s) => fcard(s.id, ["married", s.start_date, s.place].filter(Boolean).join(" ") + (s.confidence ? " · " + s.confidence : ""))).join("");
+  const kids = kidsOf(id).map((k) => fcard(k)).join("");
+  const sib = new Set(); for (const r of p.parents || []) for (const k of KIDS[r.id] || []) if (k !== id) sib.add(k);
+  const sibs = [...sib].sort((a, b) => (yearIn(P[a].birth_date) || 9999) - (yearIn(P[b].birth_date) || 9999)).map((k) => fcard(k)).join("");
+  const media = D.mediaOf[id] || [];
+  const srcs = (p.src || []).map((s) => D.sources[s]).filter(Boolean);
+  v.innerHTML = `<div class="phead"><div class="big" ${t ? `data-enc="${pm.pages[0].f}"` : ""} id="bigph" style="${t ? "" : "display:none"}"></div>
+    <div class="meta"><h1>${esc(nameOf(p))} ${confTag(p.confidence)}</h1>
+    ${c.relation ? `<div class="rel">${esc(c.relation)}</div>` : ""}
+    <dl class="kv">${kv.join("")}</dl>
+    <div class="btnrow sans"><a class="btn" href="#/tree/${encodeURIComponent(id)}">🌳 Center the tree here</a>
+    ${p.fs_tree_id ? `<a class="btn" target="_blank" rel="noopener" href="${esc(D.fs_base)}${encodeURIComponent(p.fs_tree_id)}">${esc(D.fs_label)} ${esc(p.fs_tree_id)} ↗</a>` : ""}</div></div></div>
+    ${parents ? `<h2>Parents</h2><div class="fam">${parents}</div>` : ""}
+    ${sps ? `<h2>Spouses</h2><div class="fam">${sps}</div>` : ""}
+    ${kids ? `<h2>Children</h2><div class="fam">${kids}</div>` : ""}
+    ${sibs ? `<h2>Brothers and sisters</h2><div class="fam">${sibs}</div>` : ""}
+    ${c.parents || c.spouses || c.children ? `<h2>Family as recorded on the family-tree page</h2><dl class="kv">${c.parents ? `<dt>Parents</dt><dd>${esc(c.parents)}</dd>` : ""}${c.spouses ? `<dt>Spouses</dt><dd>${esc(c.spouses)}</dd>` : ""}${c.children ? `<dt>Children</dt><dd>${esc(c.children)}</dd>` : ""}</dl>` : ""}
+    ${media.length ? `<h2>Photos and documents (${media.reduce((a, m) => a + (m.pages ? m.pages.length : 1), 0)})</h2><div class="gal" id="pgal"></div>` : ""}
+    ${c.notes || p.notes ? `<h2>Notes</h2><div class="notes">${c.notes ? paras(c.notes) : ""}${p.notes && p.notes !== c.notes ? `${c.notes ? '<p class="count">Research database notes</p>' : ""}${paras(p.notes)}` : ""}</div>` : ""}
+    ${c.questions ? `<h2>Open questions</h2><ul>${c.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
+    ${srcs.length || c.sources ? `<h2>Sources</h2><ol class="srcl">${srcs.map(srcItem).join("")}${(c.sources || []).map((s) => `<li>${linkify(s)} <span class="c">(family-tree page citation)</span></li>`).join("")}</ol>` : ""}`;
+  if (media.length) gallery($("#pgal"), media);
+  hydrate(v, false);
+  if (pm) $("#bigph").onclick = () => openLB(flat([pm]), 0);
+}
+function srcItem(s) {
+  const f = s.fields || {}; const rows = Object.entries(f).filter(([k, x]) => x && typeof x !== "object").slice(0, 40);
+  const ppl = (SRC_PEOPLE[s.id] || []).slice(0, 12).map((id) => `<a href="${pLink(id)}">${esc(nameOf(P[id]))}</a>`).join(", ");
+  return `<li><b>${esc(s.title || s.id)}</b>${s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">view record ↗</a>` : ""}
+    <div class="c">${esc([s.collection, s.event_date, s.event_place].filter(Boolean).join(" · "))}${ppl ? ` · People: ${ppl}` : ""}</div>
+    ${rows.length ? `<details class="fields"><summary>Indexed details</summary><table>${rows.map(([k, x]) => `<tr><td>${esc(k)}</td><td>${linkify(String(x))}</td></tr>`).join("")}</table></details>` : ""}
+    ${s.fields_text ? `<details class="fields"><summary>Indexed details</summary>${esc(s.fields_text)}</details>` : ""}</li>`;
+}
+// ---------- gallery + lightbox ----------
+function flat(ms) { const out = []; for (const m of ms) { if (m.kind === "text") out.push({ m, i: 0 }); else (m.pages || []).forEach((pg, i) => out.push({ m, i, pg })); } return out; }
+function gallery(el, ms) {
+  const items = flat(ms);
+  el.innerHTML = items.map((x, n) => `<div class="gi" data-n="${n}"><div class="im" ${x.pg ? `data-enc="${x.pg.t}"` : ""}>${x.pg ? "…" : "📄 Transcription"}</div><div class="cap">${esc(x.m.title)}${x.m.pages && x.m.pages.length > 1 ? ` (page ${x.i + 1})` : ""}</div></div>`).join("");
+  el.onclick = (e) => { const g = e.target.closest(".gi"); if (g) openLB(items, +g.dataset.n); };
+  hydrate(el, false);
+}
+let LBI = [], LBN = 0;
+function openLB(items, n) { LBI = items; LBN = n; $("#lb").classList.add("on"); document.body.style.overflow = "hidden"; showLB(); }
+function closeLB() { $("#lb").classList.remove("on"); document.body.style.overflow = ""; }
+async function showLB() {
+  const x = LBI[LBN]; if (!x) return; const st = $("#lb .stage"), bar = $("#lb .bar");
+  $("#lb .prev").style.display = LBN > 0 ? "" : "none"; $("#lb .next").style.display = LBN < LBI.length - 1 ? "" : "none";
+  const m = x.m; const ppl = (m.people || []).map((id) => P[id] ? `<a href="${pLink(id)}">${esc(nameOf(P[id]))}</a>` : "").filter(Boolean).join(", ");
+  bar.innerHTML = `<b>${esc(m.title)}</b>${m.pages && m.pages.length > 1 ? ` — page ${x.i + 1} of ${m.pages.length}` : ""} <span style="opacity:.6">(${LBN + 1}/${LBI.length})</span>
+    ${ppl ? `<div>People: ${ppl}</div>` : ""}${m.notes ? `<div style="opacity:.85">${linkify(m.notes)}</div>` : ""}
+    ${m.uploader ? `<div style="opacity:.7">From: ${esc(m.uploader)}</div>` : ""}${m.origin ? `<div><a href="${esc(m.origin)}" target="_blank" rel="noopener">Original source ↗</a></div>` : ""}
+    <div id="dl"></div>`;
+  if (m.kind === "text") { st.innerHTML = `<pre>${esc(m.text)}</pre>`; return; }
+  st.innerHTML = `<div class="spin"></div>`;
+  try {
+    const u = await imgUrl(x.pg.f); if (LBI[LBN] !== x) return;
+    st.innerHTML = `<img alt="${esc(m.title)}" src="${u}">`;
+    const im = st.querySelector("img"); im.onclick = () => im.classList.toggle("z");
+    $("#dl").innerHTML = `<a href="${u}" download="${esc((m.id || "image") + (m.pages.length > 1 ? "-p" + (x.i + 1) : ""))}.jpg">Download image</a>`;
+  } catch (e) { st.innerHTML = `<p>Couldn't load this image.</p>`; }
+}
+$("#lb .x").onclick = closeLB; $("#lb .prev").onclick = () => { if (LBN > 0) { LBN--; showLB(); } }; $("#lb .next").onclick = () => { if (LBN < LBI.length - 1) { LBN++; showLB(); } };
+document.addEventListener("keydown", (e) => { if (!$("#lb").classList.contains("on")) return; if (e.key === "Escape") closeLB(); if (e.key === "ArrowLeft") $("#lb .prev").click(); if (e.key === "ArrowRight") $("#lb .next").click(); });
+let tsx = null; $("#lb .stage").addEventListener("touchstart", (e) => { tsx = e.touches.length === 1 ? e.touches[0].clientX : null; }, { passive: true });
+$("#lb .stage").addEventListener("touchend", (e) => { if (tsx == null) return; const dx = e.changedTouches[0].clientX - tsx; if (Math.abs(dx) > 60) (dx < 0 ? $("#lb .next") : $("#lb .prev")).click(); tsx = null; });
+$("#lb .stage").addEventListener("click", (e) => { if (e.target.classList.contains("stage")) closeLB(); });
+// ---------- people index ----------
+function viewPeople() {
+  document.title = "People · Family Tree";
+  const v = $("#view"); const lines = Object.entries(D.lines);
+  v.innerHTML = `<h1>Everyone in the tree</h1><p class="home-intro">${D.people.length} people. Search by any name, filter by family line or how well each person is documented.</p>
+  <div class="filters"><input id="q" placeholder="Search names, places, years…" type="search"><select id="ln"><option value="">All lines</option>${lines.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select>
+  <select id="cf"><option value="">Any confidence</option><option>Confirmed</option><option>Likely</option><option>Possible</option></select>
+  <select id="so"><option value="name">Sort: surname</option><option value="birth">Sort: birth year</option></select></div>
+  <div class="count" id="ct"></div><div class="tablewrap"><table><thead><tr><th></th><th>Name</th><th>Years</th><th>Relation / place</th><th>Confidence</th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  const rowsAll = D.people.map((p) => ({ p, t: [nameOf(p), p.alt_names, p.birth_place, p.death_place, p.birth_date, p.death_date, p.canvas && p.canvas.relation, p.canvas && p.canvas.places].join(" ").toLowerCase() }));
+  const draw = () => {
+    const q = $("#q").value.trim().toLowerCase().split(/\s+/).filter(Boolean), ln = $("#ln").value, cf = $("#cf").value, so = $("#so").value;
+    let r = rowsAll.filter((x) => q.every((w) => x.t.includes(w)) && (!ln || (x.p.canvas && (x.p.canvas.lines || []).includes(ln))) && (!cf || x.p.confidence === cf));
+    const sk = (p) => so === "birth" ? String(yearIn(p.birth_date) || yearIn(p.canvas && p.canvas.born) || 9999) : ((p.surname || nameOf(p).split(" ").pop()) + " " + nameOf(p)).toLowerCase();
+    r.sort((a, b) => sk(a.p) < sk(b.p) ? -1 : 1);
+    $("#ct").textContent = r.length + " shown";
+    $("#tb").innerHTML = r.map(({ p }) => { const t = thumbOf(p); return `<tr><td style="width:44px"><a href="${pLink(p.id)}" class="fcard" style="padding:0;border:0;background:none"><span class="ph" ${t ? `data-enc="${t}"` : ""}>${t ? "" : esc(initials(p))}</span></a></td><td><a href="${pLink(p.id)}"><b>${esc(nameOf(p))}</b></a>${p.alt_names ? `<div class="count">${esc(p.alt_names)}</div>` : ""}</td><td>${esc(years(p))}</td><td>${esc((p.canvas && p.canvas.relation) || p.birth_place || "")}</td><td>${confTag(p.confidence)}</td></tr>`; }).join("");
+    hydrate($("#tb"), false);
+  };
+  ["q", "ln", "cf", "so"].forEach((i) => $("#" + i).addEventListener("input", draw)); draw();
+}
+// ---------- media ----------
+function viewMedia() {
+  document.title = "Photos and documents · Family Tree";
+  const v = $("#view"); const total = flat(D.media).length;
+  v.innerHTML = `<h1>Photos and documents</h1><p class="home-intro">${total} images and transcriptions: family photos, headstones, record scans, clippings and certificates. Tap any one to see it full size.</p>
+  <div class="filters"><input id="mq" type="search" placeholder="Search titles, people, notes…"></div><div class="count" id="mc"></div><div class="gal" id="mg"></div>`;
+  const ix = D.media.map((m) => ({ m, t: [m.title, m.notes, m.uploader, ...(m.people || []).map((id) => nameOf(P[id]))].join(" ").toLowerCase() }));
+  const draw = () => { const q = $("#mq").value.trim().toLowerCase().split(/\s+/).filter(Boolean); const ms = ix.filter((x) => q.every((w) => x.t.includes(w))).map((x) => x.m); $("#mc").textContent = flat(ms).length + " shown"; gallery($("#mg"), ms); };
+  $("#mq").addEventListener("input", draw); draw();
+}
+// ---------- story ----------
+function viewStory(anchor) {
+  document.title = "Our story · Family Tree";
+  const v = $("#view"); v.innerHTML = `<article class="story">${D.story}</article>`;
+  const figs = [];
+  v.querySelectorAll("img.enc").forEach((img) => {
+    const mid = D.assets[img.dataset.asset]; const m = mid && D.mediaById[mid];
+    if (m && m.pages) { img.dataset.enc = m.pages[0].f; figs.push(m); const n = figs.length - 1; img.onclick = () => openLB(flat(figs), flat(figs).findIndex((x) => x.m === m)); }
+    else img.closest("figure").querySelector("img").remove();
+  });
+  v.querySelectorAll("a[data-anchor]").forEach((a) => a.onclick = (e) => { e.preventDefault(); const t = $("#s-" + a.dataset.anchor); if (t) t.scrollIntoView({ behavior: "smooth" }); });
+  hydrate(v, false);
+  if (anchor) setTimeout(() => { const t = $("#s-" + anchor); if (t) t.scrollIntoView(); }, 50);
+}
+// ---------- sources ----------
+function viewSources() {
+  document.title = "Sources · Family Tree";
+  const v = $("#view"); const all = Object.values(D.sources);
+  v.innerHTML = `<h1>Sources</h1><p class="home-intro">${all.length} records and citations behind the tree. Links go to the original record where one exists.</p><div class="filters"><input id="sq" type="search" placeholder="Search sources…"></div><div class="count" id="sc"></div><ol class="srcl" id="sl"></ol>`;
+  const ix = all.map((s) => ({ s, t: [s.title, s.collection, s.event_place, s.event_date, ...(SRC_PEOPLE[s.id] || []).map((id) => nameOf(P[id]))].join(" ").toLowerCase() })).sort((a, b) => (a.s.title || "").localeCompare(b.s.title || ""));
+  const draw = () => { const q = $("#sq").value.trim().toLowerCase().split(/\s+/).filter(Boolean); const r = ix.filter((x) => q.every((w) => x.t.includes(w))); $("#sc").textContent = r.length + " shown"; $("#sl").innerHTML = r.slice(0, 400).map((x) => srcItem(x.s)).join(""); };
+  $("#sq").addEventListener("input", draw); draw();
+}
+boot();
+</script>
+</body>
+</html>
