@@ -475,7 +475,7 @@ function viewPerson(id) {
   const sibs = [...sib].sort((a, b) => (yearIn(P[a].birth_date) || 9999) - (yearIn(P[b].birth_date) || 9999)).map((k) => fcard(k)).join("");
   const media = D.mediaOf[id] || [];
   const srcs = (p.src || []).map((s) => D.sources[s]).filter(Boolean);
-  v.innerHTML = `<div class="phead"><div class="big" ${t ? `data-enc="${pm.pages[0].f}"` : ""} id="bigph" style="${t ? "" : "display:none"}"></div>
+  v.innerHTML = `<div class="phead"><div class="big" ${t ? `data-enc="${pm.pages[0].f}"` : ""} id="bigph" style="${t ? "" : "display:none"}${p.portrait_profile_pos ? `background-position:${esc(p.portrait_profile_pos.split("/")[0].trim())};background-size:${esc((p.portrait_profile_pos.split("/")[1] || "cover").trim())}` : ""}"></div>
     <div class="meta"><h1>${esc(nameOf(p))} ${confTag(p.confidence)}</h1>
     ${c.relation ? `<div class="rel">${esc(c.relation)}</div>` : ""}
     <dl class="kv">${kv.join("")}</dl>
