@@ -184,7 +184,7 @@ async function derive(pw) {
 // Packs are served as .jpg on purpose: GitHub Pages gzips .txt/.bin files and then applies a Range request to the
 // gzipped bytes, which corrupts every ranged read in browsers that send Accept-Encoding with Range (Safari, Firefox).
 // image/jpeg is never compressed, so ranges are exact. The checks below fall back to a whole-pack read if a CDN still re-encodes.
-const PACKEXT = "txt";
+const PACKEXT = "jpg";
 const packUrl = (k) => "m/p" + String(k).padStart(2, "0") + "." + PACKEXT;
 const PACKS = new Map();
 function packText(k) {
